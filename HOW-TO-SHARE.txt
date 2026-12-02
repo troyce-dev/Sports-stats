@@ -1,8 +1,17 @@
 Sports Statistics Worksheet Maker — how to share it as a website
 
-1. Go to https://app.netlify.com/drop (free; sign in with the same account you used for pinkertonalg2).
-2. Unzip this file, then drag the whole folder onto the Netlify Drop page.
-3. Netlify gives you a link. In Site settings > Change site name you can rename it (for example pinkertonsportsstats).
-4. To update an existing site instead: open that site in Netlify > Deploys > drag the folder onto "Drag and drop your site output folder here".
+AUTO-DEPLOY FROM GITHUB (recommended, one-time setup)
+1. Sign in at https://app.netlify.com.
+2a. If you already have a Netlify site for this (for example pinkertonsportsstats):
+    open it > Site configuration > Build & deploy > Continuous deployment > Link repository.
+2b. If not: Add new site > Import an existing project.
+3. Choose GitHub, approve access if asked, and pick troyce-dev/Sports-stats.
+4. Leave the build command empty and the publish directory as "." (netlify.toml already sets this). Click Deploy.
+From then on, every change pushed to the main branch updates the website within a minute or two.
 
-Everything runs in the browser. Each teacher's worksheets are saved in their own browser only.
+DRAG AND DROP (no GitHub)
+1. Go to https://app.netlify.com/drop.
+2. Unzip the site folder and drag the whole folder onto the page.
+3. To update an existing site: open it in Netlify > Deploys > drag the folder onto "Drag and drop your site output folder here".
+
+Everything runs in the browser. Each teacher's worksheets and calendar are saved in their own browser only.
