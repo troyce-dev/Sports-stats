@@ -334,6 +334,11 @@ legend { font-weight: 700; font-size: .9rem; padding: 0 5px; }
 #calNote { padding: 6px 18px 0; margin: 0; }
 .calmain { display: grid; grid-template-columns: minmax(0, 1fr) 340px; flex: 1; min-height: 0; }
 #calBody { overflow: auto; padding: 10px 14px 30px; }
+#calBody td.mine:not(.open) .cday { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#calBody td.dragsrc { opacity: .45; }
+#calBody td.droptgt { box-shadow: inset 0 0 0 3px var(--blue); }
+#calBody td.dropno { box-shadow: inset 0 0 0 3px var(--red); }
+.cghost { position: fixed; z-index: 1000; pointer-events: none; max-width: 220px; padding: 6px 10px; border-radius: 8px; background: #1D2A44; color: #fff; font: 700 .82rem/1.25 var(--ui, system-ui); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 #calSide { overflow: auto; border-left: 1px solid var(--line); padding: 14px 16px 30px; background: var(--soft); }
 #calSide h3 { margin: 0 0 4px; font-size: 1.05rem; } #calSide h4 { margin: 14px 0 6px; font-size: .9rem; }
 #calSide .f { display: block; font-weight: 700; font-size: .85rem; margin: 10px 0 0; }
@@ -5372,7 +5377,7 @@ const CAL_DAYS = [{"d":"2022-08-29","t":"X","lab":"Teacher Workshop"},{"d":"2022
   }
   function side() {
     const P = $('calSide');
-    if (!sel) { P.innerHTML = `<p class="calhint">Click any day to edit it. Your ${CN[C.color].toLowerCase()} days are the shaded ones with lessons.</p><ul class="calhint"><li><b>Delete a day</b> lets you move everything forward or back a day.</li><li><b>Insert a day</b> pushes later lessons back.</li><li>Change any day to “No school” (snow day, assembly) and lessons slide to the next class day.</li></ul>`; return; }
+    if (!sel) { P.innerHTML = `<p class="calhint">Click any day to edit it. Your ${CN[C.color].toLowerCase()} days are the shaded ones with lessons.</p><ul class="calhint"><li><b>Drag a lesson</b> onto another class day to move it; lessons in between shift over. Drop it on an open day to just move it there. Hold <b>Shift</b> while dropping to swap two lessons. On a touchscreen, press and hold, then drag.</li><li><b>Delete a day</b> lets you move everything forward or back a day.</li><li><b>Insert a day</b> pushes later lessons back.</li><li>Change any day to “No school” (snow day, assembly) and lessons slide to the next class day.</li></ul>`; return; }
     const d = dayOf(BASEF().find(x => x.d === sel.d)), { cd, M } = mapping();
     const typeSel = `<label class="f">Day type<select class="sel" id="cdType"><option value="R" ${d.t === 'R' ? 'selected' : ''}>Red day</option><option value="W" ${d.t === 'W' ? 'selected' : ''}>White day</option><option value="X" ${d.t === 'X' ? 'selected' : ''}>No school / no class</option></select></label>${d.t === 'X' ? `<label class="f">Label<input type="text" id="cdLab" maxlength="40" value="${esc(d.lab || '')}" placeholder="e.g. Snow day"></label>` : ''}`;
     let h = `<h3>${longD(d.d)}</h3>`;
@@ -5551,6 +5556,47 @@ const CAL_DAYS = [{"d":"2022-08-29","t":"X","lab":"Teacher Workshop"},{"d":"2022
     const b = e.target.closest('.cday'); if (b) { sel = { d: b.dataset.d }; delAsk = false; render(); const s = $('calSide'); if (window.matchMedia('(max-width: 900px)').matches) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const o = e.target.closest('.clink'); if (o) { const i = +o.dataset.i; const t = prompt('Move this lesson to which day number?', String(i)); const k = parseInt(t, 10); if (k >= 1) { snap(); const [L] = C.lessons.splice(i, 1); C.lessons.splice(k - 1, 0, L); save(); render(); } }
   });
+  // ---------- drag a lesson to another day ----------
+  { let G = null, suppress = false, holdT = null;
+    const scroller = () => { for (let el = $('calBody'); el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return el; } return document.scrollingElement; };
+    const tdAt = (x, y) => { const el = document.elementFromPoint(x, y), b = el && el.closest('#calBody .cday'); return b ? b.closest('td') : null; };
+    const clearTgt = () => document.querySelectorAll('#calBody td.droptgt, #calBody td.dropno').forEach(t => t.classList.remove('droptgt', 'dropno'));
+    function begin() { G.on = true; G.td.classList.add('dragsrc'); const L = C.lessons[mapping().M.get(G.d)];
+      G.ghost = document.createElement('div'); G.ghost.className = 'cghost'; G.ghost.textContent = L ? L.title : 'Lesson'; $('calDlg').appendChild(G.ghost); G.sc = scroller(); move(G.x, G.y); }
+    function move(x, y) { G.x = x; G.y = y; G.ghost.style.left = x + 12 + 'px'; G.ghost.style.top = y + 10 + 'px'; clearTgt();
+      const td = tdAt(x, y); if (td && td !== G.td) td.classList.add(td.classList.contains('mine') ? 'droptgt' : 'dropno');
+      const r = G.sc.getBoundingClientRect ? G.sc.getBoundingClientRect() : { top: 0, bottom: innerHeight }, top = Math.max(r.top, 0), bot = Math.min(r.bottom, innerHeight);
+      G.vy = y < top + 60 ? -12 : y > bot - 60 ? 12 : 0; if (G.vy && !G.raf) { const step = () => { if (!G || !G.on || !G.vy) { if (G) G.raf = 0; return; } G.sc.scrollTop += G.vy; move(G.x, G.y); G.raf = requestAnimationFrame(step); }; G.raf = requestAnimationFrame(step); } }
+    function finish(drop) {
+      clearTimeout(holdT); if (!G) return; const g = G; G = null; if (!g.on) return;
+      suppress = true; setTimeout(() => { suppress = false; }, 50);
+      g.ghost.remove(); g.td.classList.remove('dragsrc'); clearTgt(); if (!drop) return;
+      const td = tdAt(g.x, g.y), b = td && td.querySelector('.cday'); if (!b || td === g.td) return;
+      if (!td.classList.contains('mine')) { note(`Drop the lesson on one of your ${CN[C.color].toLowerCase()} class days.`, true); return; }
+      const { M } = mapping(), i = M.get(g.d), j = M.get(b.dataset.d); if (i == null || j == null || i === j) return;
+      snap(); const L = C.lessons[i];
+      if (g.swap && C.lessons[j]) { C.lessons[i] = C.lessons[j]; C.lessons[j] = L; note(`Swapped “${L.title}” with “${C.lessons[i].title}”.`); }
+      else if (!C.lessons[j]) { C.lessons[j] = L; C.lessons[i] = null; note(`Moved “${L.title}” to ${longD(b.dataset.d)}. Its old day is now open.`); }
+      else { C.lessons.splice(i, 1); C.lessons.splice(j, 0, L); note(`Moved “${L.title}” to ${longD(b.dataset.d)}. The lessons in between shifted ${j > i ? 'back' : 'forward'} one class day.`); }
+      for (let k = 0; k < C.lessons.length; k++) if (C.lessons[k] === undefined) C.lessons[k] = null;
+      sel = { d: b.dataset.d }; save(); render();
+    }
+    $('calBody').addEventListener('pointerdown', e => {
+      if (e.button !== 0 || G) return; const b = e.target.closest('.cday'), td = b && b.closest('td');
+      if (!td || !td.classList.contains('mine') || td.classList.contains('open')) return;
+      G = { d: b.dataset.d, td, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, touch: e.pointerType !== 'mouse', swap: e.shiftKey || e.altKey };
+      if (G.touch) holdT = setTimeout(() => { if (G && !G.on) { begin(); if (navigator.vibrate) navigator.vibrate(15); } }, 350);
+    });
+    window.addEventListener('pointermove', e => { if (!G) return; if (G.on) { e.preventDefault(); move(e.clientX, e.clientY); return; }
+      const far = Math.hypot(e.clientX - G.x0, e.clientY - G.y0) > 6; if (!far) return;
+      if (G.touch) { clearTimeout(holdT); G = null; return; } G.x = e.clientX; G.y = e.clientY; begin(); });
+    window.addEventListener('touchmove', e => { if (G && G.on) e.preventDefault(); }, { passive: false });
+    window.addEventListener('pointerup', e => { if (G) { G.swap = G.swap || e.shiftKey || e.altKey; if (G.on) { G.x = e.clientX; G.y = e.clientY; } } finish(true); });
+    window.addEventListener('pointercancel', () => finish(false));
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && G && G.on) { e.preventDefault(); finish(false); } }, true);
+    $('calBody').addEventListener('click', e => { if (suppress) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    $('calBody').addEventListener('contextmenu', e => { if (G) e.preventDefault(); });
+  }
 })();
 </script>
 </body>
