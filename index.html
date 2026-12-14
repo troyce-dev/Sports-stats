@@ -63,6 +63,11 @@ label.f input { display: block; width: 100%; margin-top: 5px; padding: 8px 11px;
 .unitlist details[open] summary { border-bottom: 1px solid var(--line); }
 .topics { list-style: none; margin: 0; padding: 4px; }
 .topic { width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.topic.qt { color: var(--blue); font-weight: 600; }
+.topic.qt small { color: var(--muted); font-weight: 400; }
+.unum { display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 5px; border-radius: 6px; background: var(--line); font-size: .8rem; text-align: center; }
+.qbank { border-width: 2px !important; }
+.qbh { padding: 8px 10px 2px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .topic:hover { background: var(--hl); color: var(--hl-ink); }
 .topic .tag { font-size: .75rem; color: var(--muted); white-space: nowrap; }
 .topic:hover .tag { color: inherit; }
@@ -4598,12 +4603,33 @@ function richGen(unit, key, yr, method = 'hand') {
     finally { btn.disabled = false; btn.textContent = lab; }
   }
   function renderUnits() {
-    const f = $('find').value.trim().toLowerCase();
-    $('units').innerHTML = CATS.map(c => {
+    const f = $('find').value.trim().toLowerCase(), num = c => CATS.indexOf(c) + 1;
+    const qt = c => [{ id: 'quiz', n: `Unit ${num(c)} quiz` }, { id: 'test', n: `Unit ${num(c)} test` }];
+    const units = CATS.map(c => {
       const subs = [...c.subs, MIX, ACT_SUB, LES_SUB_, PPT_SUB].filter(s => !f || s.n.toLowerCase().includes(f) || UNIT[c.id].toLowerCase().includes(f));
-      if (!subs.length) return '';
-      return `<details ${f ? 'open' : ''}><summary>${UNIT[c.id]}</summary><ul class="topics">${subs.map(s => `<li><button type="button" class="topic" data-c="${c.id}" data-s="${s.id}"><span>${s.n}</span></button></li>`).join('')}</ul></details>`;
-    }).join('') || '<p class="empty">No topics match. Try a shorter word.</p>';
+      const qs = qt(c).filter(s => !f || s.n.toLowerCase().includes(f) || UNIT[c.id].toLowerCase().includes(f) || 'quiz test assessment'.includes(f));
+      if (!subs.length && !qs.length) return '';
+      return `<details ${f ? 'open' : ''}><summary><span><span class="unum">${num(c)}</span>${UNIT[c.id]}</span></summary><ul class="topics">${subs.map(s => `<li><button type="button" class="topic" data-c="${c.id}" data-s="${s.id}"><span>${s.n}</span></button></li>`).join('')}${qs.map(s => `<li><button type="button" class="topic qt" data-c="${c.id}" data-s="${s.id}"><span>${s.id === 'quiz' ? '📝' : '🧾'} ${s.n}</span><small>${s.id === 'quiz' ? '~12 questions' : '~24 questions'}</small></button></li>`).join('')}</ul></details>`;
+    }).join('');
+    const bank = ['quiz', 'test'].map(k => { const rows = CATS.filter(c => !f || `${k} ${num(c)} ${UNIT[c.id]}`.toLowerCase().includes(f) || 'quizzes tests assessment bank'.includes(f));
+      return rows.length ? `<li class="qbh">${k === 'quiz' ? 'Quizzes' : 'Tests'}</li>${rows.map(c => `<li><button type="button" class="topic qt" data-c="${c.id}" data-s="${k}"><span><b>${k === 'quiz' ? 'Quiz' : 'Test'} ${num(c)}</b> · ${UNIT[c.id]}</span></button></li>`).join('')}` : ''; }).join('');
+    $('units').innerHTML = (units + (bank ? `<details class="qbank" ${f ? 'open' : ''}><summary><span>📚 Quizzes &amp; tests</span></summary><ul class="topics">${bank}</ul></details>` : '')) || '<p class="empty">No topics match. Try a shorter word.</p>';
+  }
+  // ---------- unit quizzes & tests ----------
+  function spread(total, k) { const b = Math.floor(total / k), x = total % k; return Array.from({ length: k }, (_, i) => Math.max(1, b + (i < x ? 1 : 0))); }
+  function loadAssess(catId, kind) {
+    const c = catById(catId), num = CATS.indexOf(c) + 1, subs = c.subs, k = subs.length, id = () => 's' + Date.now().toString(36) + ri(0, 99999);
+    const name = `Unit ${num} ${kind === 'quiz' ? 'Quiz' : 'Test'}: ${UNIT[c.id]}`;
+    if (S.sections.length && !confirm(`Load “${name}”? This replaces the ${S.sections.length} item${S.sections.length === 1 ? '' : 's'} now on the worksheet.`)) return;
+    let secs;
+    if (kind === 'quiz') { const n = spread(Math.max(12, k), k); secs = subs.map((s, i) => ({ id: id(), cat: c.id, sub: s.id, n: n[i], fmt: 'fr', pts: '', o: presetOpts(s, 1) })); }
+    else { const a = spread(Math.max(12, k), k), b = spread(Math.max(12, k), k).reverse();
+      secs = [...subs.map((s, i) => ({ id: id(), cat: c.id, sub: s.id, n: a[i], fmt: 'mc', pts: 2, o: presetOpts(s, 1) })), ...subs.map((s, i) => ({ id: id(), cat: c.id, sub: s.id, n: b[i], fmt: 'fr', pts: 4, o: presetOpts(s, i % 3 === 2 ? 2 : 1) }))]; }
+    S.sections = secs; S.title = name; S.subtitle = kind === 'quiz' ? 'Quiz' : 'Part A: multiple choice · Part B: free response'; S.key = true;
+    $('title').value = S.title; $('subtitle').value = S.subtitle; $('key').checked = true;
+    save(); renderPlan(); renderSheets();
+    const t = secs.reduce((a, x) => a + x.n, 0), pts = secs.reduce((a, x) => a + x.n * (+x.pts || 0), 0);
+    $('pnote').className = 'note'; $('pnote').textContent = `Loaded ${name}: ${t} questions${pts ? `, ${pts} points` : ''}, covering all ${k} topics, with an answer key. Use Versions for different forms, click any row to change it, then print or save.`;
   }
   function summary(sec) { if (sec.kind === 'les') { const Ld = LESSONS[sec.o.les]; return `${Ld.len === 'days' ? sec.o.len + ' days' : sec.o.len + ' minutes'}, ${PRE[sec.o.lv - 1].toLowerCase()}, ${lesTopics(catById(sec.cat), sec.o).length} topic${lesTopics(catById(sec.cat), sec.o).length === 1 ? '' : 's'}`; } if (sec.kind === 'act') { const A = ACTS[sec.o.act], fr0 = sec.o.from && sec.o.from !== '*' ? subOf(catById(sec.cat), sec.o.from).n : 'mixed review'; return `${sec.n} ${A.unit}, ${PRE[sec.o.lv - 1].toLowerCase()}, from ${fr0.toLowerCase()}`; } const sub = subFor(catById(sec.cat), sec.sub), p = presetOf(sub, sec.o); return `${sec.n} question${sec.n === 1 ? '' : 's'}, ${p >= 0 ? PRE[p].toLowerCase() : 'custom'}, ${sec.fmt === 'mc' ? 'multiple choice' : 'free response'}${sec.pts ? `, ${sec.pts} pts each` : ''}`; }
   function renderPlan() {
@@ -5038,7 +5064,7 @@ function richGen(unit, key, yr, method = 'hand') {
   }
 
   // ---------- wiring ----------
-  $('units').addEventListener('click', e => { const b = e.target.closest('.topic'); if (!b) return; if (b.dataset.s === 'ppt') openDeck(b.dataset.c); else openDlg(b.dataset.c, b.dataset.s); });
+  $('units').addEventListener('click', e => { const b = e.target.closest('.topic'); if (!b) return; if (b.dataset.s === 'ppt') openDeck(b.dataset.c); else if (b.dataset.s === 'quiz' || b.dataset.s === 'test') loadAssess(b.dataset.c, b.dataset.s); else openDlg(b.dataset.c, b.dataset.s); });
   $('kClose').onclick = () => $('deckDlg').close(); $('kNew').onclick = deckBuild;
   // ---------- databases ----------
   const DBV = { db: null, season: null, t: null, sort: null };
