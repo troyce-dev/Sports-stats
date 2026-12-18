@@ -1,17 +1,17 @@
 Sports Statistics Worksheet Maker — how to share it as a website
 
-AUTO-DEPLOY FROM GITHUB (recommended, one-time setup)
-1. Sign in at https://app.netlify.com.
-2a. If you already have a Netlify site for this (for example pinkertonsportsstats):
-    open it > Site configuration > Build & deploy > Continuous deployment > Link repository.
-2b. If not: Add new site > Import an existing project.
-3. Choose GitHub, approve access if asked, and pick troyce-dev/Sports-stats.
-4. Leave the build command empty and the publish directory as "." (netlify.toml already sets this). Click Deploy.
+GITHUB PAGES (free, no Netlify needed) — one-time setup
+1. Open https://github.com/troyce-dev/Sports-stats and click Settings (top of the repo).
+2. In the left menu, click Pages.
+3. Under "Build and deployment", set Source to "Deploy from a branch".
+4. Set Branch to "main" and the folder to "/ (root)". Click Save.
+5. Wait a minute or two, then refresh the page. The address appears at the top:
+   https://troyce-dev.github.io/Sports-stats/
 From then on, every change pushed to the main branch updates the website within a minute or two.
 
-DRAG AND DROP (no GitHub)
-1. Go to https://app.netlify.com/drop.
-2. Unzip the site folder and drag the whole folder onto the page.
-3. To update an existing site: open it in Netlify > Deploys > drag the folder onto "Drag and drop your site output folder here".
+TURNING OFF NETLIFY (optional)
+Once the GitHub Pages address works, you can delete the old site in Netlify
+(Site configuration > General > Delete this site), or just leave it. Netlify and
+GitHub Pages don't interfere with each other.
 
 Everything runs in the browser. Each teacher's worksheets and calendar are saved in their own browser only.

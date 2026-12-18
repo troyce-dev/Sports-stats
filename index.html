@@ -1536,6 +1536,179 @@ const FAN = { id: 'fan', name: 'Fantasy sports', subs: [
   } },
 ] };
 
+// ================= MAKE-IT-BY-HAND GRAPHS + MORE QUESTION TYPES (data displays, boxplots, outliers) =================
+// blank templates students draw on (worksheet only; the answer key shows the finished graph instead)
+function drawGrid(o = {}) {
+  const W = o.w || 470, H = o.h || 300, L = 44, B = 38, T = 30, st = 12, nx = Math.floor((W - L - 10) / st), ny = Math.floor((H - B - T) / st), pw = nx * st, ph = ny * st;
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= nx; i++) g += `<line x1="${L + i * st}" x2="${L + i * st}" y1="${T}" y2="${T + ph}" stroke="#C9CFD8" stroke-width="0.6"/>`;
+  for (let j = 0; j <= ny; j++) g += `<line x1="${L}" x2="${L + pw}" y1="${T + j * st}" y2="${T + j * st}" stroke="#C9CFD8" stroke-width="0.6"/>`;
+  g += `<line x1="${L}" x2="${L}" y1="${T - 4}" y2="${T + ph}" stroke="#000" stroke-width="1.4"/><line x1="${L}" x2="${L + pw + 4}" y1="${T + ph}" y2="${T + ph}" stroke="#000" stroke-width="1.4"/>`;
+  g += tx(L, 16, 'Title: ________________________________________', 'font-size="10.5" fill="#555"');
+  g += tx(L + pw / 2, H - 6, o.xlab || 'x-axis label: ____________________', 'text-anchor="middle" font-size="10" fill="#555"');
+  g += `<text transform="translate(12 ${T + ph / 2}) rotate(-90)" ${FONT} font-size="10" fill="#555" text-anchor="middle">${o.ylab || 'y-axis label: ______________'}</text>`;
+  return g + '</svg>';
+}
+function drawCircle(n = 4) {
+  const W = 360, H = 200, cx = 100, cy = 100, r = 86;
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#000" stroke-width="1.4"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="#000"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r}" stroke="#000" stroke-width="1.2"/>`;
+  g += tx(cx + 4, cy - r - 4, 'start here', 'font-size="8.5" fill="#555"') + tx(212, 22, 'Key', 'font-weight="bold" font-size="10.5"');
+  for (let i = 0; i < n; i++) { const y = 40 + i * 22; g += `<rect x="212" y="${y - 10}" width="12" height="12" fill="none" stroke="#000" stroke-width="0.7"/><line x1="230" x2="350" y1="${y + 2}" y2="${y + 2}" stroke="#999" stroke-width="0.7"/>`; }
+  return g + '</svg>';
+}
+function drawLine(lo, hi, tick, o = {}) {
+  const W = o.w || 420, H = o.h || 110, L = 22, pw = W - 2 * L, X = v => L + (v - lo) / (hi - lo || 1) * pw, base = H - 26;
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><line x1="${L - 10}" x2="${W - L + 10}" y1="${base}" y2="${base}" stroke="#000" stroke-width="1.2"/><path d="M${L - 12} ${base} l6 -3 v6z M${W - L + 12} ${base} l-6 -3 v6z" fill="#000"/>`;
+  if (o.blank) { for (let i = 0; i <= 20; i++) g += `<line x1="${L + i * pw / 20}" x2="${L + i * pw / 20}" y1="${base - 3}" y2="${base + 3}" stroke="#000"/>`; }
+  else for (let v = lo; v <= hi + 1e-9; v += tick) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${base - 3}" y2="${base + 4}" stroke="#000"/>` + tx(X(v), base + 16, Math.round(v * 100) / 100, 'text-anchor="middle" font-size="9.5"');
+  if (o.xlab) g += tx(W / 2, H - 1, o.xlab, 'text-anchor="middle" font-size="10"');
+  return g + '</svg>';
+}
+function svgBar2(labs, A, B, o = {}) { // side-by-side bars (answer keys)
+  const W = o.w || 380, H = o.h || 220, L = 40, Bm = 46, T = 24, n = labs.length, pw = W - L - 10, ph = H - Bm - T, sc = nice(0, Math.max(...A, ...B)), Y = v => T + ph - v / sc.b * ph, bw = pw / n * 0.34;
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  sc.t.forEach(v => { g += `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ddd"/>` + tx(L - 4, Y(v) + 4, v, 'text-anchor="end" font-size="9.5"'); });
+  labs.forEach((l, i) => { const x = L + pw / n * (i + 0.5); g += `<rect x="${x - bw}" y="${Y(A[i])}" width="${bw}" height="${Y(0) - Y(A[i])}" fill="#555" stroke="#000" stroke-width="0.7"/><rect x="${x}" y="${Y(B[i])}" width="${bw}" height="${Y(0) - Y(B[i])}" fill="#ccc" stroke="#000" stroke-width="0.7"/>` + tx(x, T + ph + 13, l, 'text-anchor="middle" font-size="9"'); });
+  g += `<line x1="${L}" x2="${L}" y1="${T}" y2="${T + ph}" stroke="#000"/><line x1="${L}" x2="${W - 10}" y1="${T + ph}" y2="${T + ph}" stroke="#000"/>`;
+  g += `<rect x="${L + 6}" y="6" width="10" height="10" fill="#555"/>` + tx(L + 20, 15, o.la || 'A', 'font-size="9.5"') + `<rect x="${L + 90}" y="6" width="10" height="10" fill="#ccc" stroke="#000" stroke-width="0.5"/>` + tx(L + 104, 15, o.lb || 'B', 'font-size="9.5"');
+  if (o.ylab) g += `<text transform="translate(11 ${T + ph / 2}) rotate(-90)" ${FONT} font-size="10" text-anchor="middle">${o.ylab}</text>`;
+  if (o.xlab) g += tx(L + pw / 2, H - 6, o.xlab, 'text-anchor="middle" font-size="10"');
+  return g + '</svg>';
+}
+// ---------- shared data helpers ----------
+const LG6 = ['mlb', 'nba', 'nfl', 'nhl', 'wnba', 'mls'];
+const lgOf = (o, list = LG6) => (o.sport && list.includes(o.sport) ? o.sport : pick(list));
+const wpOf = t => (t.W + 0.5 * (t.T || 0)) / (t.W + t.L + (t.T || 0) + (t.OTL || 0));
+const TIER4 = [['.600 or better', p => p >= 0.6], ['.500 to .599', p => p >= 0.5 && p < 0.6], ['.400 to .499', p => p >= 0.4 && p < 0.5], ['Below .400', p => p < 0.4]];
+function tierData(o) { const sp = lgOf(o), y = pick(Object.keys(DATA[sp]).map(Number)), T = DATA[sp][y], c = TIER4.map(([, f]) => T.filter(t => f(wpOf(t))).length);
+  return { sp, y, T, n: T.length, labs: TIER4.map(x => x[0]), c, intro: `All ${T.length} ${LEAGUE[sp]} teams in the ${seasonLbl(sp, y)} season, grouped by winning percentage` }; }
+function divTeams(o) { // 4–6 teams that play in the same division (MLB, NFL) or conference
+  const sp = lgOf(o), y = pick(Object.keys(DATA[sp]).map(Number)), T = DATA[sp][y], g = pick([...new Set(T.map(t => t.g))]);
+  let rows = T.filter(t => t.g === g); if (rows.length > 6) rows = shuffle(rows).slice(0, 5);
+  const k = sp === 'nhl' || sp === 'mls' ? 'PTS' : 'W';
+  return { sp, y, k, lab: k === 'W' ? 'wins' : 'standings points', grp: rows.length === T.filter(t => t.g === g).length ? `the ${GRP[g] || g}` : `${rows.length} ${GRP[g] || g} teams`, rows: rows.map(t => [nick(t.t), t[k], t]) };
+}
+function intSet(o, n, ks, maxRange = 1e9) { let s; for (let t = 0; t < 40; t++) { s = getSet(o, n, ks); const v = vals(s); if (!s.dp && v.every(x => x >= 0 && x % 1 === 0) && Math.max(...v) - Math.min(...v) <= maxRange) return s; } return s; }
+const stemRows = v => { const st = new Map(); for (let t = Math.floor(Math.min(...v) / 10); t <= Math.floor(Math.max(...v) / 10); t++) st.set(t, []); srt(v).forEach(x => st.get(Math.floor(x / 10)).push(x % 10)); return [...st]; };
+function outCheck(s, x, who) { const v = vals(s), F = fences(v), hiSide = x >= F.q3 || x > med(v), lim = hiSide ? F.hi : F.lo, isO = hiSide ? x > F.hi : x < F.lo;
+  const a = `Q₁ = ${nf(F.q1, 2)}, Q₃ = ${nf(F.q3, 2)}, IQR = ${nf(F.iqr, 2)}. ${hiSide ? `Upper fence = Q₃ + 1.5(IQR) = ${nf(F.q3, 2)} + ${nf(1.5 * F.iqr, 2)} = ${nf(F.hi, 2)}` : `Lower fence = Q₁ − 1.5(IQR) = ${nf(F.q1, 2)} − ${nf(1.5 * F.iqr, 2)} = ${nf(F.lo, 2)}`}. ${isO ? `Yes — ${fmtV(s, x)} is ${hiSide ? 'above' : 'below'} the fence, so ${who} is an outlier.` : `No — ${fmtV(s, x)} is ${hiSide ? 'below' : 'above'} the fence, so ${who} is not an outlier.`}`.replace(/so the (.+?) is (not )?an outlier/, (m0, t, n) => `so the ${t} ${/s$/.test(t) ? 'are' : 'is'} ${n || ''}an outlier`);
+  const w = [isO ? `No — ${fmtV(s, x)} is inside the fences, so ${who} is not an outlier` : `Yes — ${fmtV(s, x)} is outside the fences, so ${who} is an outlier`, `Yes — any value more than 1 IQR from the median is an outlier`, `${isO ? 'No' : 'Yes'} — the ${hiSide ? 'upper' : 'lower'} fence is ${nf(hiSide ? F.q3 + F.iqr : F.q1 - F.iqr, 2)}`];
+  return { a, w, isO, F, lim, hiSide }; }
+const whoOf = (s, r) => (s.item === 'players' || ['cfb', 'cbase', 'cvb', 'mine'].includes(s.sp) ? r[0] : `the ${r[0]}`);
+const extremeRow = (s, prefer) => { const rs = [...s.rows].sort((a, b) => a[1] - b[1]); return prefer === 'lo' ? rs[0] : prefer === 'hi' ? rs[rs.length - 1] : (R() < 0.5 ? rs[0] : rs[rs.length - 1]); };
+
+// ---------- new "make it by hand" topics ----------
+const MK = {
+  mkbar: { id: 'mkbar', n: 'Make a bar graph by hand', dir: 'Make each bar graph on the grid. Title it, label both axes, use an equal scale that starts at 0, and leave equal gaps between the bars.', gen(d, o = {}) {
+    if (d === 1) { const D = divTeams(o), v = D.rows.map(r => r[1]), sc = nice(0, Math.max(...v));
+      return { q: `The table shows ${D.lab} for ${D.grp} (${seasonLbl(D.sp, D.y)} ${LEAGUE[D.sp]} season). Make a bar graph. Then tell which team’s bar is tallest and how many more ${D.lab} it shows than the shortest bar.`, tbl: TB(['Team', cap(D.lab)], D.rows.map(r => [r[0], r[1]])), draw: drawGrid({}),
+        afig: svgBar(D.rows.map(r => r[0]), v, { w: 380, h: 220, ylab: cap(D.lab), xlab: 'Team' }), a: `Bars: ${D.rows.map(r => `${r[0]} ${r[1]}`).join(', ')}; scale from 0 to ${sc.b} by ${sc.st}. Tallest: ${D.rows.reduce((a, b) => (b[1] > a[1] ? b : a))[0]}, ${Math.max(...v) - Math.min(...v)} more than the shortest (${D.rows.reduce((a, b) => (b[1] < a[1] ? b : a))[0]}).` }; }
+    if (d === 2) { const D = tierData(o);
+      return { q: `${D.intro}. Make a bar graph of the number of teams in each group. Which group has the most teams? What percent of all teams is that?`, tbl: TB(['Winning percentage', 'Number of teams'], D.labs.map((l, i) => [l, D.c[i]]).concat([['Total', D.n]])), draw: drawGrid({}),
+        afig: svgBar(D.labs, D.c, { w: 380, h: 220, ylab: 'Number of teams', xlab: 'Winning percentage' }), a: `Bar heights: ${D.labs.map((l, i) => `${l}: ${D.c[i]}`).join('; ')}. Most: ${D.labs[D.c.indexOf(Math.max(...D.c))]} with ${Math.max(...D.c)} of ${D.n} teams (${pct(Math.max(...D.c) / D.n)}).` }; }
+    const D = divTeams({ ...o, sport: o.sport && LG6.includes(o.sport) ? o.sport : pick(['mlb', 'nfl']) }), W = D.rows.map(r => r[2].W), L = D.rows.map(r => r[2].L);
+    return { q: `The table shows wins and losses for ${D.grp} (${seasonLbl(D.sp, D.y)} ${LEAGUE[D.sp]} season). Make a side-by-side bar graph with a wins bar and a losses bar for each team, and include a key. Which teams had a winning record? How can you tell from the graph?`, tbl: TB(['Team', 'Wins', 'Losses'], D.rows.map((r, i) => [r[0], W[i], L[i]])), draw: drawGrid({ w: 500 }),
+      afig: svgBar2(D.rows.map(r => r[0]), W, L, { la: 'Wins', lb: 'Losses', ylab: 'Games', w: 400 }), a: `Winning record: ${D.rows.filter((r, i) => W[i] > L[i]).map(r => r[0]).join(', ') || 'none'} — for these teams the wins bar is taller than the losses bar.` };
+  } },
+  mkpie: { id: 'mkpie', n: 'Make a pie chart by hand', dir: 'Find the percent and the central angle for each category. Then draw the pie chart with a protractor and make a key.', gen(d, o = {}) {
+    const D = tierData(o), keep = D.labs.map((l, i) => i).filter(i => D.c[i] > 0), labs = keep.map(i => D.labs[i]), c = keep.map(i => D.c[i]);
+    const ang = c.map(x => Math.round(x / D.n * 360)), pc = c.map(x => pct(x / D.n, 0));
+    const atb = TB(['Group', 'Teams', 'Percent', 'Angle'], labs.map((l, i) => [l, c[i], pc[i], `${ang[i]}°`]));
+    const afig = svgPie(labs, c, { pcts: pc });
+    if (d === 1) return { q: `${D.intro}. The percents are given. Find each central angle (percent × 360°, nearest degree), then draw the pie chart.`, tbl: TB(['Winning percentage', 'Percent of teams'], labs.map((l, i) => [l, pct(c[i] / D.n, 1)])), draw: drawCircle(labs.length), afig, atbl: atb, a: labs.map((l, i) => `${l}: ${dc(100 * c[i] / D.n, 1)}% × 360° ≈ ${ang[i]}°`).join('; ') };
+    const q = d === 2 ? `${D.intro}. Find the percent and central angle for each group, then draw the pie chart.` : `${D.intro}. Find the percent and central angle for each group and draw the pie chart. Check that your angles add to about 360°. Then explain one thing the pie chart shows better than a bar graph, and one thing a bar graph shows better.`;
+    return { q, tbl: TB(['Winning percentage', 'Number of teams'], labs.map((l, i) => [l, c[i]]).concat([['Total', D.n]])), draw: drawCircle(labs.length), afig, atbl: atb,
+      a: labs.map((l, i) => `${l}: ${c[i]}/${D.n} = ${pc[i]} → ${ang[i]}°`).join('; ') + (d === 3 ? `. Angles add to ${ang.reduce((a, b) => a + b, 0)}° (rounding). The pie chart shows each group as a part of the whole league; a bar graph makes it easier to compare the sizes of the groups exactly.` : '') };
+  } },
+  mkdot: { id: 'mkdot', n: 'Make a dot plot by hand', dir: 'Make each dot plot. Stack the dots neatly in columns with equal spacing, label the number line, and give the plot a title.', gen(d, o = {}) {
+    const s = intSet({ ...o, sport: o.sport && o.sport !== 'any' ? o.sport : pick(['nfl', 'nfl', 'wnba', 'mls']) }, d === 1 ? [10, 14] : [14, 20], ['W', 'PTS'], 30), v = vals(s), lo = Math.floor(Math.min(...v) / 2) * 2, hi = Math.ceil(Math.max(...v) / 2) * 2, tk = hi - lo > 20 ? 2 : 1;
+    const afig = svgDot(v, { lo, hi, st: 1, xlab: cap(s.lab), tick: hi - lo > 20 ? 4 : 2, w: 420 }), m = modes(v);
+    if (d === 1) return { q: `${introS(s)} Make a dot plot on the number line. What is the mode?`, tbl: dataTbl(s), draw: drawLine(lo, hi, tk, { xlab: cap(s.lab), h: 130 }), afig, a: `One dot per ${ITEM1(s)} above its value. Mode: ${m.length ? m.join(' and ') : 'none (no value repeats)'}.` };
+    if (d === 2) return { q: `${introS(s)} Make a dot plot. Then describe the shape of the distribution and give the median and range.`, tbl: dataTbl(s), draw: drawLine(lo, hi, tk, { xlab: cap(s.lab), h: 140 }), afig, a: `${shapeOf(v)}; median = ${nf(med(v), 1)}; range = ${Math.max(...v)} − ${Math.min(...v)} = ${Math.max(...v) - Math.min(...v)}.` };
+    const r = extremeRow(s), oc = outCheck(s, r[1], whoOf(s, r));
+    return { q: `${introS(s)} Choose a scale and make a dot plot on the blank number line. Describe the shape. Then use the 1.5 × IQR rule to decide whether ${whoOf(s, r)} (${fmtV(s, r[1])}) is an outlier.`, tbl: dataTbl(s), draw: drawLine(0, 1, 1, { blank: true, h: 140 }), afig, a: `${shapeOf(v)}. ${oc.a}` };
+  } },
+  mkstem: { id: 'mkstem', n: 'Make a stemplot by hand', dir: 'Make each stemplot. Put the stems in order in a column, order the leaves from smallest to largest, and include a key.', gen(d, o = {}) {
+    if (d === 3) { const sp = lgOf(o, ['mlb', 'nba', 'wnba', 'nhl']), y = pick(Object.keys(DATA[sp]).map(Number)), T = DATA[sp][y], k = sp === 'nhl' ? 'PTS' : 'W', c = sp === 'mlb' ? ['AL', 'NL'] : ['E', 'W'];
+      const A = T.filter(t => t.g.startsWith(c[0])).map(t => t[k]), Bv = T.filter(t => t.g.startsWith(c[1])).map(t => t[k]), la = sp === 'mlb' ? 'American League' : 'Eastern Conference', lb = sp === 'mlb' ? 'National League' : 'Western Conference';
+      const lo = Math.floor(Math.min(...A, ...Bv) / 10), hi = Math.floor(Math.max(...A, ...Bv) / 10), rows = [];
+      for (let t = lo; t <= hi; t++) rows.push([srt(A.filter(x => Math.floor(x / 10) === t).map(x => x % 10)).reverse().join(' ') || '', t, srt(Bv.filter(x => Math.floor(x / 10) === t).map(x => x % 10)).join(' ') || '']);
+      const kl = k === 'W' ? 'wins' : 'points';
+      return { q: `Make a back-to-back stemplot of ${seasonLbl(sp, y)} ${LEAGUE[sp]} team ${kl}: ${la} leaves on the left, ${lb} leaves on the right, sharing one column of stems. Include a key for each side. Which group had the higher median? Which was more spread out?`, tbl: TB([la, lb], Array.from({ length: Math.max(A.length, Bv.length) }, (_, i) => [A[i] ?? '', Bv[i] ?? ''])),
+        atbl: TB([`${la} leaves`, 'Stem', `${lb} leaves`], rows), a: `Medians: ${la} ${nf(med(A), 1)}, ${lb} ${nf(med(Bv), 1)} — the ${med(A) > med(Bv) ? la : med(A) < med(Bv) ? lb : 'two groups are tied'}${med(A) === med(Bv) ? '' : ' was higher'}. Ranges: ${la} ${Math.max(...A) - Math.min(...A)}, ${lb} ${Math.max(...Bv) - Math.min(...Bv)} — the ${Math.max(...A) - Math.min(...A) >= Math.max(...Bv) - Math.min(...Bv) ? la : lb} was more spread out. Key: ${rows[0][1]} | ${String(A[0] % 10)} on the right means ${rows[0][1]}${A[0] % 10}; ${String(A[0] % 10)} | ${rows[0][1]} on the left means ${rows[0][1]}${A[0] % 10}.` }; }
+    let s = intSet(o, d === 1 ? [10, 14] : [15, 24], ['W', 'PTS']), v = vals(s); if (Math.max(...v) >= 200) { s = intSet({ sport: 'mlb' }, [10, 20], ['W']); v = vals(s); }
+    const rows = stemRows(v).map(([k, l]) => [k, l.join(' ')]), sv = srt(v), key = `${rows[0][0]} | ${sv[0] % 10} = ${sv[0]}`;
+    return { q: `${introS(s)} Make a stemplot with a key.${d === 2 ? ' Then use it to find the median and describe the shape.' : ' How many values are in the longest row?'}`, tbl: dataTbl(s), atbl: TB(['Stem', 'Leaves'], rows),
+      a: rows.map(r => `${r[0]} | ${r[1]}`).join('; ') + ` (Key: ${key})` + (d === 2 ? `. Median = ${nf(med(v), 1)}; ${shapeOf(v).toLowerCase()}.` : `. Longest row: stem ${rows.reduce((a, b) => (b[1].split(' ').filter(Boolean).length > a[1].split(' ').filter(Boolean).length ? b : a))[0]} with ${Math.max(...rows.map(r => r[1].split(' ').filter(Boolean).length))} values.`) };
+  } },
+  mkhist: { id: 'mkhist', n: 'Make a histogram by hand', dir: 'Make each histogram on the grid. The bars touch, the classes are equal widths, and both axes are labeled with an equal scale.', gen(d, o = {}) {
+    const s = getSet(o, d === 1 ? [15, 30] : [20, 32], ['W', 'RS', 'RA', 'PF', 'PA', 'PTS']), v = vals(s), c = classes(v, d === 3 ? null : 5), n = v.length, rows = c.lims.map((l, i) => [clsLbl(l, c.wd), c.cnt[i]]);
+    const afig = svgHist(c.lims, c.cnt, { wd: c.wd, xlab: cap(s.lab || 'value'), ylab: 'Frequency', w: 380, h: 220 }), modal = rows[c.cnt.indexOf(Math.max(...c.cnt))][0];
+    if (d === 1) return { q: `The frequency table shows ${ctx(s)}. Make a histogram. Which class has the most ${ITEM(s)}?`, tbl: TB(['Class', 'Frequency'], rows), draw: drawGrid({}), afig, a: `Bars of heights ${c.cnt.join(', ')} over classes starting at ${c.lims.join(', ')} (width ${c.wd}); tallest: ${modal}.` };
+    if (d === 2) return { q: `${introS(s)} Make a frequency table with classes of width ${c.wd} starting at ${c.lims[0]}. Then make a histogram and describe its shape.`, tbl: dataTbl(s), draw: drawGrid({}), afig, atbl: TB(['Class', 'Frequency'], rows), a: `${rows.map(r => `${r[0]}: ${r[1]}`).join('; ')}. ${shapeOf(v)}.` };
+    return { q: `${introS(s)} Choose 5 to 7 classes of equal width, make a frequency table, and draw the histogram. Describe the shape, and tell which class contains the median.`, tbl: dataTbl(s), draw: drawGrid({}), afig, atbl: TB(['Class', 'Frequency'], rows),
+      a: `One good choice: width ${c.wd} starting at ${c.lims[0]} → ${rows.map(r => `${r[0]}: ${r[1]}`).join('; ')}. ${shapeOf(v)}. The median (${nf(med(v), 1)}) is in the ${rows[c.lims.findIndex(l => med(v) < l + c.wd)][0]} class. Other equal-width choices are fine if the counts match.` };
+  } },
+  mkbox: { id: 'mkbox', n: 'Make a boxplot by hand', dir: 'Make each boxplot above the number line. Draw the box from Q₁ to Q₃, a line at the median, and whiskers. For a modified boxplot, plot outliers as separate dots.', gen(d, o = {}) {
+    let s, v, F, f, outs; for (let t = 0; t < 40; t++) { s = getSet(o, d === 1 ? [9, 15] : d === 2 ? [10, 16] : [14, 30], ['W', 'RS', 'RA', 'PF', 'PA', 'PTS', 'RD', 'GD', 'PD']); v = vals(s); F = fences(v); outs = v.filter(x => x < F.lo || x > F.hi); if (d < 3 ? !outs.length : outs.length || t > 25) break; }
+    f = five(v); const inn = v.filter(x => x >= F.lo && x <= F.hi), all = [...v], sc = nice(Math.min(...all), Math.max(...all), 8);
+    const draw = drawLine(sc.a, sc.b, sc.st, { xlab: cap(s.lab || 'value'), h: 100 }), fs = `min = ${fmtV(s, f[0])}, Q₁ = ${nf(f[1], 2)}, median = ${nf(f[2], 2)}, Q₃ = ${nf(f[3], 2)}, max = ${fmtV(s, f[4])}`;
+    if (d === 1) return { q: `The five-number summary of ${ctx(s)} is: ${fs}. Draw the boxplot. What percent of the ${ITEM(s)} are in the box?`, draw, afig: svgBox(f, [], { xlab: cap(s.lab || ''), w: 420 }), a: `Box from ${nf(f[1], 2)} to ${nf(f[3], 2)} with the median line at ${nf(f[2], 2)}; whiskers to ${fmtV(s, f[0])} and ${fmtV(s, f[4])}. About 50% of the ${ITEM(s)} are in the box.` };
+    if (d === 2) return { q: `${introS(s)} Find the five-number summary and draw the boxplot.`, tbl: dataTbl(s), draw, afig: svgBox(f, [], { xlab: cap(s.lab || ''), w: 420 }), a: `${fs}. Box from Q₁ to Q₃, median line, whiskers to the min and max.` };
+    return { q: `${introS(s)} Find the five-number summary and the fences (1.5 × IQR rule). Then draw a modified boxplot: whiskers go to the most extreme values that are not outliers, and each outlier is its own dot.`, tbl: dataTbl(s), draw, afig: svgBox([Math.min(...inn), f[1], f[2], f[3], Math.max(...inn)], outs, { xlab: cap(s.lab || ''), w: 420 }),
+      a: `${fs}. IQR = ${nf(F.iqr, 2)}; fences ${nf(F.lo, 2)} and ${nf(F.hi, 2)}. Outliers: ${outs.length ? outs.map(x => fmtV(s, x)).join(', ') : 'none'}. Whiskers end at ${fmtV(s, Math.min(...inn))} and ${fmtV(s, Math.max(...inn))}.` };
+  } },
+  isout: { id: 'isout', n: 'Is it an outlier?', dir: 'Use the 1.5 × IQR rule. Show the fence you compare with, then answer yes or no in a sentence.', gen(d, o = {}) {
+    let s, r, oc; for (let t = 0; t < 30; t++) { s = getSet(o, d === 1 ? [10, 30] : d === 2 ? [9, 16] : [14, 30], ['W', 'RS', 'RA', 'PF', 'PA', 'PTS', 'RD', 'GD', 'PD']); r = extremeRow(s); oc = outCheck(s, r[1], whoOf(s, r)); if (oc.isO === (R() < 0.5) || t > 12) break; }
+    if (d === 1) return { q: `For ${ctx(s)}, Q₁ = ${nf(oc.F.q1, 2)} and Q₃ = ${nf(oc.F.q3, 2)}. ${cap(whoOf(s, r))} had ${fmtV(s, r[1])}${UL(s)}. Is that an outlier?`, a: oc.a, w: oc.w };
+    if (d === 2) return { q: `${introS(s)} Is ${whoOf(s, r)} (${fmtV(s, r[1])}) an outlier?`, tbl: dataTbl(s), a: oc.a, w: oc.w };
+    const v = vals(s), vv = v.filter(x => x !== r[1]), dMean = Math.abs(mean(v) - mean(vv)), dMed = Math.abs(med(v) - med(vv));
+    const hiS = oc.hiSide, edge = hiS ? Math.floor(oc.F.hi) + 1 : Math.ceil(oc.F.lo) - 1;
+    return { q: `${introS(s)} (a) Is ${whoOf(s, r)} (${fmtV(s, r[1])}) an outlier? (b) What is the ${hiS ? 'smallest' : 'largest'} whole-number value that would count as an outlier on that side? (c) If you removed ${whoOf(s, r)}, which would change more, the mean or the median?`, tbl: dataTbl(s),
+      a: `(a) ${oc.a} (b) ${s.dp ? `Any value ${hiS ? 'above' : 'below'} ${nf(hiS ? oc.F.hi : oc.F.lo, 2)}` : `${edge}`}. (c) The mean changes by ${nf(dMean, 2)} and the median by ${nf(dMed, 2)}, so the ${dMean >= dMed ? 'mean' : 'median'} changes more${dMean >= dMed ? ' — the median is resistant to extreme values' : ''}.` };
+  } },
+};
+// ---------- more question types for the existing topics ----------
+const EXTRA = {
+  'disp.dot': (d, o) => { const s = intSet({ ...o, sport: o.sport === 'any' || !o.sport ? pick(['nfl', 'nfl', 'wnba']) : o.sport }, [12, 24], ['W'], 40), v = vals(s), lo = Math.floor(Math.min(...v) / 5) * 5, hi = Math.ceil(Math.max(...v) / 5) * 5;
+    const fig = svgDot(v, { lo, hi, st: 1, xlab: cap(s.lab), tick: hi - lo > 30 ? 10 : hi - lo > 15 ? 5 : 2 }), pre = `The dot plot shows ${ctx(s)}.`, r = extremeRow(s), oc = outCheck(s, r[1], `the ${ITEM1(s)} with ${fmtV(s, r[1])} ${s.lab}`);
+    const T = [[1, `How many ${ITEM(s)} are shown? What is the range?`, `${v.length} ${ITEM(s)}; range = ${Math.max(...v)} − ${Math.min(...v)} = ${Math.max(...v) - Math.min(...v)}`],
+      [2, 'Describe the shape. Is the mean greater than, less than, or about equal to the median? Explain.', `${shapeOf(v)}; mean ${dc(mean(v), 1)} vs. median ${nf(med(v), 1)} — ${Math.abs(mean(v) - med(v)) < 0.3 ? 'about equal' : mean(v) > med(v) ? 'the mean is greater (pulled toward the high values)' : 'the mean is less (pulled toward the low values)'}`],
+      [2, `Is the ${ITEM1(s)} with ${fmtV(s, r[1])} ${s.lab} an outlier? Use the 1.5 × IQR rule.`, oc.a, oc.w],
+      [3, `Find the mean and median. If the ${ITEM1(s)} with ${fmtV(s, r[1])} ${s.lab} were removed, which would change more?`, (() => { const vv = [...v]; vv.splice(vv.indexOf(r[1]), 1); return `Mean ${dc(mean(v), 2)} → ${dc(mean(vv), 2)}; median ${nf(med(v), 1)} → ${nf(med(vv), 1)}. The ${Math.abs(mean(v) - mean(vv)) >= Math.abs(med(v) - med(vv)) ? 'mean' : 'median'} changes more.`; })()]];
+    const c = pick(T.filter(t => t[0] <= Math.max(d, 2))); return { q: `${pre} ${c[1]}`, fig, a: c[2], ...(c[3] ? { w: c[3] } : {}) }; },
+  'disp.hist': (d, o) => { const s = getSet(o, [24, 32], ['W', 'RS', 'RA', 'PF', 'PA', 'PTS']), v = vals(s), c = classes(v, 6), n = v.length, fig = svgHist(c.lims, c.cnt, { wd: c.wd, xlab: cap(s.lab || 'value'), ylab: 'Frequency' }), pre = `The histogram shows ${ctx(s)}.`;
+    const mi = c.cnt.indexOf(Math.max(...c.cnt)), k = ri(1, c.lims.length - 1), mids = c.lims.map(l => l + (c.wd - 1) / 2), est = sum(mids.map((m, i) => m * c.cnt[i])) / n;
+    const T = [[1, 'Which class has the most values? How many are in it?', `${clsLbl(c.lims[mi], c.wd)} with ${c.cnt[mi]}`],
+      [2, `What percent of the ${ITEM(s)} had less than ${c.lims[k]}${UL(s)}?`, `${sum(c.cnt.slice(0, k))} of ${n} = ${pct(sum(c.cnt.slice(0, k)) / n)}`],
+      [2, `Can you tell the exact largest value from the histogram? Explain.`, `No — a histogram shows only how many values fall in each class. The largest value is somewhere in the ${clsLbl(c.lims[c.lims.length - 1], c.wd)} class.`, ['Yes — it is the right edge of the last bar', 'Yes — it is the height of the tallest bar', 'No — histograms do not show the number of values']],
+      [3, 'Estimate the mean using the class midpoints. Why is this only an estimate?', `Midpoints ${mids.map(m => nf(m, 1)).join(', ')}; estimate = Σ(midpoint × frequency) ÷ ${n} ≈ ${dc(est, 1)} (actual mean ${dc(mean(v), 1)}). It is an estimate because every value is treated as if it were at its class midpoint.`],
+      [3, 'Describe the shape. Which is likely larger, the mean or the median? Could there be an outlier? Explain.', `${shapeOf(v)}; ${mean(v) > med(v) ? 'the mean' : 'the median'} is likely larger. ${(() => { const F = fences(v), o2 = v.filter(x => x < F.lo || x > F.hi); return o2.length ? `Yes — a bar separated from the rest or far in a tail may hold an outlier (here: ${o2.map(x => fmtV(s, x)).join(', ')}).` : 'There is no bar set apart from the others, so an outlier is unlikely (the 1.5 × IQR rule finds none).'; })()}`]];
+    const t = pick(T.filter(x => x[0] <= d)); return { q: `${pre} ${t[1]}`, fig, a: t[2], ...(t[3] ? { w: t[3] } : {}) }; },
+  'disp.stem': (d, o) => { const s = intSet(o, [12, 24], ['W', 'PTS']), v = vals(s); if (Math.max(...v) >= 200) return null; const rows = stemRows(v).map(([k, l]) => [k, l.join(' ') || '—']), sv = srt(v), key = `Key: ${rows[0][0]} | ${sv[0] % 10} = ${sv[0]}`;
+    const r = extremeRow(s), oc = outCheck(s, r[1], `${fmtV(s, r[1])}`), m = modes(v);
+    const T = [[1, 'How many values are in the stemplot? What is the mode?', `${v.length} values; mode ${m.length ? m.join(' and ') : 'none'}`], [2, `Is ${fmtV(s, r[1])} an outlier? Use the 1.5 × IQR rule.`, oc.a, oc.w], [2, 'Find the mean and the median. Which better describes a typical value? Why?', `Mean ${dc(mean(v), 1)}, median ${nf(med(v), 1)}. ${Math.abs(mean(v) - med(v)) < 1 ? 'They are close, so either works.' : `The median — the distribution is ${shapeOf(v).toLowerCase()}, so the mean is pulled toward the tail.`}`], [3, 'Find Q₁, Q₃, and the IQR from the stemplot.', `Q₁ = ${nf(quart(v)[0], 2)}, Q₃ = ${nf(quart(v)[1], 2)}, IQR = ${nf(quart(v)[1] - quart(v)[0], 2)}`]];
+    const t = pick(T.filter(x => x[0] <= Math.max(d, 2))); return { q: `The stemplot shows ${ctx(s)}. ${key}. ${t[1]}`, tbl: TB(['Stem', 'Leaves'], rows), a: t[2], ...(t[3] ? { w: t[3] } : {}) }; },
+  'disp.pie': (d, o) => { const D = tierData(o), keep = D.labs.map((l, i) => i).filter(i => D.c[i] > 0), labs = keep.map(i => D.labs[i]), c = keep.map(i => D.c[i]), i = ri(0, c.length - 1), j = (i + 1) % c.length;
+    if (R() < 0.5) return { q: `The bar graph shows ${D.intro.charAt(0).toLowerCase() + D.intro.slice(1)}. ${pick([`How many more teams are in the “${labs[i]}” group than the “${labs[j]}” group?`, `What fraction of the league is in the “${labs[i]}” group?`])}`, fig: svgBar(labs, c, { ylab: 'Number of teams', w: 360 }), a: '' , _bar: [labs, c, i, j, D] };
+    const pc = c.map(x => Math.round(100 * x / D.n)); return { q: `The pie chart shows ${D.intro.charAt(0).toLowerCase() + D.intro.slice(1)}. The “${labs[i]}” slice is ${pc[i]}% of the pie. About how many of the ${D.n} teams is that? About what central angle is the slice?`, fig: svgPie(labs, c, { pcts: pc.map(x => x + '%') }), a: `${pc[i]}% of ${D.n} ≈ ${Math.round(pc[i] / 100 * D.n)} teams; angle ≈ ${Math.round(pc[i] / 100 * 360)}°` }; },
+  'disp.freq': (d, o) => { if (d < 2) return null; const s = getSet(o, [15, 32], ['W', 'RS', 'RA', 'PF', 'PA', 'PTS']), v = vals(s), c = classes(v, 5), n = v.length; let cum = 0; const rows = c.lims.map((l, i) => { cum += c.cnt[i]; return [clsLbl(l, c.wd), c.cnt[i], cum, pct(cum / n)]; }), k = ri(1, c.lims.length - 1);
+    return { q: `${introS(s)} Using classes of width ${c.wd} starting at ${c.lims[0]}, make a frequency table with a cumulative frequency column and a cumulative relative frequency column. What percent of the ${ITEM(s)} had less than ${c.lims[k]}${UL(s)}?`, tbl: GRIDT(v.map(x => fmtV(s, x))), atbl: TB(['Class', 'Frequency', 'Cumulative frequency', 'Cumulative relative frequency'], rows), a: `${rows.map(r => `${r[0]}: ${r[1]} (cum. ${r[2]}, ${r[3]})`).join('; ')}. Less than ${c.lims[k]}: ${rows[k - 1][2]} of ${n} = ${rows[k - 1][3]}.` }; },
+  'desc.box': (d, o) => { if (d < 2) return null; const s = getSet(o, [15, 32], ['W', 'RS', 'RA', 'PF', 'PA', 'PTS']), v = vals(s), F = fences(v), f = five(v), inn = v.filter(x => x >= F.lo && x <= F.hi), outs = v.filter(x => x < F.lo || x > F.hi);
+    const hiS = R() < 0.5, x = hiS ? Math.round(F.hi + (R() < 0.5 ? 1 : -1) * Math.max(1, Math.round(F.iqr * 0.2))) : Math.round(F.lo + (R() < 0.5 ? -1 : 1) * Math.max(1, Math.round(F.iqr * 0.2))), isO = x > F.hi || x < F.lo;
+    return { q: `The boxplot shows ${ctx(s)}. Q₁ = ${nf(f[1], 2)} and Q₃ = ${nf(f[3], 2)}. A new ${ITEM1(s)} has ${x}${UL(s)}. Would it be an outlier? Show the fence.`, fig: svgBox([Math.min(...inn), f[1], f[2], f[3], Math.max(...inn)], outs, { xlab: s.sp === 'mine' ? '' : cap(s.lab) }),
+      a: `IQR = ${nf(F.iqr, 2)}; ${hiS ? `upper fence = ${nf(f[3], 2)} + ${nf(1.5 * F.iqr, 2)} = ${nf(F.hi, 2)}` : `lower fence = ${nf(f[1], 2)} − ${nf(1.5 * F.iqr, 2)} = ${nf(F.lo, 2)}`}. ${isO ? `Yes — ${x} is outside the fence.` : `No — ${x} is inside the fence.`}`, w: [isO ? `No — ${x} is inside the fence` : `Yes — ${x} is outside the fence`, `Yes — it is beyond the whisker`, `No — only values beyond 2 × IQR are outliers`] }; },
+  'desc.out': (d, o) => { if (d < 2) return null; return MK.isout.gen(d === 3 ? 3 : 2, o); },
+};
+// the pie/bar reading question needs its answer filled in from the chosen wording
+{ const _ep = EXTRA['disp.pie']; EXTRA['disp.pie'] = (d, o) => { const r = _ep(d, o); if (r && r._bar) { const [labs, c, i, j, D] = r._bar; r.a = /How many more/.test(r.q) ? `${c[i]} − ${c[j]} = ${c[i] - c[j]}${c[i] - c[j] < 0 ? ` (the “${labs[j]}” group has ${c[j] - c[i]} more)` : ''}` : `${c[i]}/${D.n}${c[i] / D.n !== Math.round(c[i] / D.n * 100) / 100 ? ` ≈ ${pct(c[i] / D.n, 0)}` : ` = ${pct(c[i] / D.n, 0)}`}`; delete r._bar; } return r; }; }
+for (const [k, f] of Object.entries(EXTRA)) { const [u, id] = k.split('.'), sub = (u === 'disp' ? DISP : DESC).subs.find(s => s.id === id), g0 = sub.gen;
+  sub.gen = function (d, o = {}) { if (o.sport !== 'mine' && R() < 0.5) { try { const r = f(d, o); if (r && r.a) return r; } catch (e) {} } return g0.call(this, d, o); }; }
+// put each "make it" topic right after the matching graph topic
+{ const ins = (subs, after, s) => subs.splice(subs.findIndex(x => x.id === after) + 1, 0, s);
+  ins(DISP.subs, 'pie', MK.mkpie); ins(DISP.subs, 'pie', MK.mkbar); ins(DISP.subs, 'stem', MK.mkstem); ins(DISP.subs, 'dot', MK.mkdot); ins(DISP.subs, 'hist', MK.mkhist);
+  ins(DESC.subs, 'out', MK.isout); ins(DESC.subs, 'box', MK.mkbox); }
+
 const CATS = [LIT, DISP, DESC, ZS, PROB, NORM, MM, REG, ANA, SHEETS, FAN];
 const SUB = (c, s) => CATS.find(x => x.id === c).subs.find(x => x.id === s);
 // ---- levels & option groups ----
@@ -1544,14 +1717,15 @@ const OPT_SPORT = G('sport', 'Data from', [['any', 'Any league'], ['mlb', 'MLB']
 const OPT_KIND = G('kind', 'Stats', [['mix', 'Teams and players'], ['team', 'Team records (W-L, points)'], ['players', 'Player stats']], ['mix', 'mix', 'mix']);
 const OPT_SPORT4 = G('sport', 'Data from', [['any', 'Any league'], ['mlb', 'MLB'], ['nba', 'NBA'], ['nfl', 'NFL'], ['nhl', 'NHL'], ['wnba', 'WNBA'], ['mls', 'MLS']], ['any', 'any', 'any']);
 const OPT_FMT = G('fmt', 'Scoring', [['ppr', 'PPR'], ['half', 'Half-PPR'], ['std', 'Standard']], ['ppr', 'ppr', 'ppr']);
-const MINE_OK = ['lit.oc', 'disp.freq', 'disp.cls', 'disp.stem', 'disp.hist', 'disp.shape', 'desc.center', 'desc.range', 'desc.sd', 'desc.iqr', 'desc.five', 'desc.out', 'desc.box', 'z.data', 'prob.basic', 'prob.dist', 'norm.apply', 'norm.check'];
-const SPORT4 = ['disp.pie', 'disp.dot', 'disp.mislead', 'desc.cmp', 'prob.two', 'reg.desc', 'reg.vars', 'reg.r', 'reg.lsrl', 'reg.pred', 'reg.interp', 'reg.resid', 'reg.r2'];
+const MINE_OK = ['lit.oc', 'disp.freq', 'disp.cls', 'disp.stem', 'disp.hist', 'disp.mkstem', 'disp.mkhist', 'disp.mkdot', 'desc.mkbox', 'desc.isout', 'disp.shape', 'desc.center', 'desc.range', 'desc.sd', 'desc.iqr', 'desc.five', 'desc.out', 'desc.box', 'z.data', 'prob.basic', 'prob.dist', 'norm.apply', 'norm.check'];
+const SPORT4 = ['disp.pie', 'disp.mkbar', 'disp.mkpie', 'disp.dot', 'disp.mislead', 'desc.cmp', 'prob.two', 'reg.desc', 'reg.vars', 'reg.r', 'reg.lsrl', 'reg.pred', 'reg.interp', 'reg.resid', 'reg.r2'];
 const OPTS = {
   'desc.sd': [OPT_SPORT, OPT_KIND, G('sdk', 'Standard deviation', [['sample', 'Sample (s)'], ['pop', 'Population (σ)']], ['sample', 'sample', 'sample'])],
   'ana.pyth': [G('exp', 'Exponent', [['2', '2 (classic)'], ['183', '1.83']], ['2', '2', '2'])],
   'fan.skill': [OPT_FMT], 'fan.pos': [OPT_FMT], 'fan.vor': [OPT_FMT], 'fan.fz': [OPT_FMT],
 };
 const LV = {
+  'disp.mkbar': ['Team values (one division)', 'Count in each group', 'Side-by-side wins & losses'], 'disp.mkpie': ['Percents given', 'From counts', 'From counts + compare displays'], 'disp.mkdot': ['Number line given', 'Plus shape, median & range', 'Choose a scale + outlier check'], 'disp.mkstem': ['10–14 values', '15–24 values + median & shape', 'Back-to-back stemplot'], 'disp.mkhist': ['From a frequency table', 'Make the table, then the histogram', 'Choose your own classes'], 'desc.mkbox': ['From a five-number summary', 'From data', 'Modified boxplot with outliers'], 'desc.isout': ['Q₁ and Q₃ given', 'From a data table', 'Plus fence value & effect on mean/median'],
   'disp.freq': ['10–15 teams, 4 classes', '15–30 teams, 5 classes', 'Full league, 6 classes'], 'disp.pie': ['Percent of the whole', 'Central angles', 'All angles + choose a graph'], 'disp.stem': ['Read a stemplot', 'Build a stemplot', 'Read & describe shape'],
   'desc.center': ['5–7 values', '8–15 values', '15–30 values'], 'desc.sd': ['4–5 values, show steps', '5–8 values', 'Full league (technology)'], 'desc.iqr': ['7–9 values', '10–16 values', '20–32 values'], 'desc.out': ['Clear outliers', 'Full leagues', 'May have no outliers'],
   'z.calc': ['Whole numbers', 'Decimals', 'Decimal mean & SD'], 'prob.two': ['Joint & complement', 'Conditional', 'Any (incl. “or”)'], 'norm.table': ['Area to the left', 'Left or right', 'Between two z-scores'],
@@ -1576,6 +1750,13 @@ const KEYIDEA = {
   'disp.hist': ['read histograms', 'Bars stand for numerical classes and touch. The height is the number (or percent) of values in the class.'],
   'disp.shape': ['describe shape, center, and spread', 'In a right-skewed distribution the mean is pulled above the median; in a left-skewed one it is pulled below.'],
   'disp.choose': ['choose an appropriate display', 'Categorical: bar or pie. One quantitative variable: dot plot, stemplot, histogram, boxplot. Two quantitative: scatter plot. Over time: line graph.'],
+  'disp.mkbar': ['make a bar graph by hand', 'Title the graph, label both axes, start the scale at 0 with equal intervals, and draw bars of equal width with equal gaps.'],
+  'disp.mkpie': ['make a pie chart by hand', 'Percent = count ÷ total. Central angle = percent × 360°. Measure each angle with a protractor from the last line you drew, and make a key.'],
+  'disp.mkdot': ['make a dot plot by hand', 'Draw a number line that covers the data with equal spacing, then stack one dot per value directly above it.'],
+  'disp.mkstem': ['make a stemplot by hand', 'Write the stems once in a column, add each leaf to its stem, order the leaves, and include a key. A back-to-back stemplot shares the stems.'],
+  'disp.mkhist': ['make a histogram by hand', 'Choose equal-width classes, count the values in each class, and draw touching bars whose heights are the counts.'],
+  'desc.mkbox': ['make a boxplot by hand', 'Find the five-number summary, draw the box from Q₁ to Q₃ with a line at the median, then whiskers. In a modified boxplot, outliers are separate dots.'],
+  'desc.isout': ['decide whether a value is an outlier', 'Find the IQR, then the fence on that side: Q₃ + 1.5(IQR) or Q₁ − 1.5(IQR). A value beyond the fence is an outlier.'],
   'disp.mislead': ['identify misleading graphs', 'A vertical axis that does not start at zero exaggerates differences. Compare the actual values, not the bar heights.'],
   'desc.center': ['find mean, median, and mode', 'Mean = sum ÷ n. Median = middle of the ordered data. Mode = most frequent value.'],
   'desc.range': ['find the range and judge resistance', 'Range = max − min. It depends only on the two extremes, so it is not resistant to outliers.'],
@@ -4059,7 +4240,7 @@ function richGen(unit, key, yr, method = 'hand') {
     const cat = catById(sec.cat), o = sec.o, A = ACTS[o.act], d = actData(sec, v), out = [];
     const from = o.from && o.from !== '*' ? subOf(cat, o.from).n : 'Mixed review';
     const head = (extra = '') => ({ html: `<div class="acth"><div class="actt">${key ? A.name + ' — answer key' : 'In-class activity: ' + A.name}</div><div class="actm">${UNIT[cat.id]} — ${esc(from)}</div>${key ? '' : `<p>${A.how}</p>`}${extra}</div>`, keep: true, brk: !key });
-    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + safe(it.q || '') + tblH(it.tbl) + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
+    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + safe(it.q || '') + tblH(it.tbl) + (it.fig ? `<div class="fig">${it.fig}</div>` : '') + (it.draw ? `<div class="fig">${it.draw}</div>` : '');
     const rows = (arr, per, f, cls) => { for (let i = 0; i < arr.length; i += per) out.push({ html: `<div class="${cls}">${arr.slice(i, i + per).map((x, j) => f(x, i + j)).join('')}</div>` }); };
     const keyList = (arr, f) => rows(arr, 2, (x, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${f(x, i)}</div></div></div>`, 'rw key');
     if (o.act === 'scav') {
@@ -4166,8 +4347,8 @@ function richGen(unit, key, yr, method = 'hand') {
     }
     if (!r) r = { q: 'Could not build this question. Try New questions.', a: '—' };
     const oo = subId === '*' ? { lv: o.lv } : o;
-    const base = { fig: r.fig || '', tbl: r.tbl || null, label: subId === '*' ? sub.n : '', word: !!sub.word, hint: r.hint || '' };
-    if (fmt === 'mc') return { ...base, mc: true, ...makeMC(r, sub, oo) };
+    const base = { fig: r.fig || '', tbl: r.tbl || null, label: subId === '*' ? sub.n : '', word: !!sub.word, hint: r.hint || '', draw: r.draw || '', afig: r.afig || '', atbl: r.atbl || null };
+    if (fmt === 'mc' && !r.draw && !r.atbl) return { ...base, mc: true, ...makeMC(r, sub, oo) };
     return { ...base, q: r.q, a: r.a, grid: !!sub.grid && oo.grid !== 'no' };
   }
   function eligible(sub, lv) { return sub.bank.map((t, i) => i).filter(i => sub.bank[i][0].includes(lv)); }
@@ -4182,7 +4363,7 @@ function richGen(unit, key, yr, method = 'hand') {
   function itemsFor(sec, v) {
     const base = baseItems(sec, v), ov = ((S.ov || {})[sec.id] || {})[v] || {}, li = lvIdx(sec), cat = catById(sec.cat);
     return base.map((b, i) => { const o = ov[i] || {}, it = { ...(o.it || b) }; it.sp = o.sp || 0; it.ix = i; it.edited = !!o.it;
-      if (li !== 0) it.hint = ''; if (li === 2 && !it.mc && !it.word) it.ext = extFor(cat.id, i + v); return it; });
+      if (li !== 0) it.hint = ''; if (li === 2 && !it.mc && !it.word && !it.draw && !it.atbl) it.ext = extFor(cat.id, i + v); return it; });
   }
   function baseItems(sec, v) {
     const key = [seed, sec.id, v, sec.cat, sec.sub, sec.n, sec.fmt, JSON.stringify(sec.o)].join('|');
@@ -4304,7 +4485,7 @@ function richGen(unit, key, yr, method = 'hand') {
   const LV_LES = ['Easy (scaffolded): students get a vocabulary and key-idea box, a worked example, hints, and sentence frames. Practice problems are at the easy level.', 'Medium: the standard lesson with practice at the level of your unit tests.', 'Hard (extended): no worked examples. Practice is at the hard level, and students complete a challenge with justification and an extension.'];
   function lesBlocks(sec, v, key) {
     const out = lesBlocks0(sec, v, key), cat = catById(sec.cat), li = Math.max(0, Math.min(2, (sec.o.lv || 2) - 1)), d = lesData(sec, v), U = UNITLES[cat.id];
-    const qh = it => safe(it.q || '') + tblH(it.tbl) + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
+    const qh = it => safe(it.q || '') + tblH(it.tbl) + (it.fig ? `<div class="fig">${it.fig}</div>` : '') + (it.draw ? `<div class="fig">${it.draw}</div>` : '');
     if (key) {
       out.splice(1, 0, { html: `<div class="tsec"><h4>Level</h4><p>${LV_LES[li]}</p></div>` });
       if (li === 2) { out.push({ html: '<div class="subh">Challenge answers</div>', keep: true }); out.push({ html: `<div class="rw key">${d.ch3.map((it, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${safe(it.a)}</div></div></div>`).join('')}</div>` }); }
@@ -4322,7 +4503,7 @@ function richGen(unit, key, yr, method = 'hand') {
   function lesBlocks0(sec, v, key) {
     const cat = catById(sec.cat), o = sec.o, L = LESSONS[o.les], U = UNITLES[cat.id], M = LES_MORE[o.les], d = lesData(sec, v), out = [];
     const names = d.tps.map(t => subOf(cat, t).n), k = d.tps.length, ctx = { U, k, names };
-    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + safe(it.q || '') + tblH(it.tbl) + (it.fig ? `<div class="fig">${it.fig}</div>` : '');
+    const qh = it => (it.label ? `<span class="lab">${esc(it.label)}:</span> ` : '') + safe(it.q || '') + tblH(it.tbl) + (it.fig ? `<div class="fig">${it.fig}</div>` : '') + (it.draw ? `<div class="fig">${it.draw}</div>` : '');
     const rows = (arr, per, f, cls) => { for (let i = 0; i < arr.length; i += per) out.push({ html: `<div class="${cls}">${arr.slice(i, i + per).map((x, j) => f(x, i + j)).join('')}</div>` }); };
     const ans = (arr, label) => { out.push({ html: `<div class="subh">${label}</div>`, keep: true }); rows(arr, 2, (it, i) => `<div class="it"><span class="num">${i + 1}.</span><div class="body"><div class="ans" style="margin:0">${safe(it.a)}</div></div></div>`, 'rw key'); };
     const topicLine = `${UNIT[cat.id]} — ${names.map(esc).join(', ')}`;
@@ -4417,15 +4598,16 @@ function richGen(unit, key, yr, method = 'hand') {
     b += tblH(it.tbl);
     if (it.fig) b += `<div class="fig">${it.fig}</div>`;
     if (it.grid && !key) b += `<div class="fig">${gridSvg()}</div>`;
+    if (it.draw && !key) b += `<div class="fig draw">${it.draw}</div>`;
     if (it.mc) b += `<ol class="ch">${it.choices.map((c, i) => `<li class="${key && i === it.correct ? 'ok' : ''}"><span class="l">${L[i]}.</span><span>${safe(c)}</span></li>`).join('')}</ol>`;
     if (it.hint) b += `<div class="hint"><b>Hint</b> ${safe(it.hint)}</div>`;
     if (it.ext) b += `<div class="ext"><b>Extend</b> ${safe(it.ext[0])}</div>`;
-    if (key) b += `<div class="ans">${it.mc ? `<b>${L[it.correct]}</b> ` : ''}<span class="ax">${safe(it.a)}</span></div>` + (it.ext ? `<div class="ans ext-a">Extension (sample): ${safe(it.ext[1])}</div>` : '');
-    else if (!it.grid) b += `<div class="work"${ctx || it.sp ? ` style="height:${workH(it, ctx)}px"` : ''}></div>`;
+    if (key) b += `<div class="ans">${it.mc ? `<b>${L[it.correct]}</b> ` : ''}<span class="ax">${safe(it.a)}</span></div>` + (it.atbl ? `<div class="ans">${tblH(it.atbl)}</div>` : '') + (it.afig ? `<div class="fig">${it.afig}</div>` : '') + (it.ext ? `<div class="ans ext-a">Extension (sample): ${safe(it.ext[1])}</div>` : '');
+    else if (!it.grid && !it.draw) b += `<div class="work"${ctx || it.sp ? ` style="height:${workH(it, ctx)}px"` : ''}></div>`;
     const ed = ctx ? ` ed" data-sid="${ctx.sid}" data-v="${ctx.v}" data-i="${it.ix}" data-k="${key ? 1 : 0}` : '';
     return `<div class="it${ed}"><span class="num">${n}.</span><div class="body">${b}</div></div>`;
   }
-  const oneCol = (items) => items.some(it => it.word) || items.some(it => it.mc && plain(it.choices.join('')).length > 80) || items.some(it => !it.mc && plain(it.q || '').length > 120) || items.some(it => it.ext && plain(it.ext[0]).length > 60 && plain(it.q || '').length > 70);
+  const oneCol = (items) => items.some(it => it.word || it.draw || it.atbl) || items.some(it => it.mc && plain(it.choices.join('')).length > 80) || items.some(it => !it.mc && plain(it.q || '').length > 120) || items.some(it => it.ext && plain(it.ext[0]).length > 60 && plain(it.q || '').length > 70);
   function secDir(sec, cat, sub) {
     const li = lvIdx(sec);
     return (sec.sub === '*' ? `${UNIT[cat.id]}: complete each problem.` : dirOf(sub, sec.o)) + (sec.fmt === 'mc' ? ' Choose the best answer.' : li === 2 ? ' Show every step and explain your reasoning.' : '') + (sec.pts ? ` (${sec.pts} pt${sec.pts == 1 ? '' : 's'} each)` : '');
@@ -4900,7 +5082,7 @@ function richGen(unit, key, yr, method = 'hand') {
   const TBL_W = 10512, CELL_PAD = 100;
   function chooseCols(items, isWord) {
     const n = items.length;
-    if (isWord || items.some(it => it.word || (it.tbl && (it.tbl.grid || it.tbl.r[0].length > 3 || it.tbl.r.length > 8)))) return 1;
+    if (isWord || items.some(it => it.word || it.draw || it.atbl || (it.tbl && (it.tbl.grid || it.tbl.r[0].length > 3 || it.tbl.r.length > 8)))) return 1;
     if (items.some(it => it.tbl || (it.fig && svgW(it.fig) > 3))) return Math.min(2, n);
     const need = items.map(it => {
       const pure = isPureMath(it.q || ''), len = plain(it.q || '').length;
@@ -5011,6 +5193,7 @@ function richGen(unit, key, yr, method = 'hand') {
           if (it.fig) x += wP(await pic(it.fig), '<w:ind w:left="360"/><w:spacing w:before="60" w:after="0"/>');
           if (it.tbl) x += wTbl(it.tbl, inner);
           if (it.grid && !key) x += wP(await pic(gridSvg()), '<w:ind w:left="360"/><w:spacing w:before="60" w:after="0"/>');
+          if (it.draw && !key) x += wP(await pic(it.draw), '<w:ind w:left="360"/><w:spacing w:before="60" w:after="0"/>');
           if (it.mc) {
             const chW = Math.max(...it.choices.map(c => measureIn(c))) + 0.3, pair = 2 * chW <= (inner - 360) / 1440;
             const half = Math.round(360 + (inner - 360) / 2), ch = it.choices.map((c, i) => wRun(L[i] + '.', key && i === it.correct ? '<w:b/>' : '') + wRun(' ') + wContent(c));
@@ -5019,7 +5202,7 @@ function richGen(unit, key, yr, method = 'hand') {
           }
           if (it.hint) x += wP(wRun('Hint: ', '<w:b/>') + wContent(it.hint, '<w:i/>'), '<w:ind w:left="360"/><w:spacing w:before="40" w:after="0"/>');
           if (it.ext) x += wP(wRun('Extend: ', '<w:b/>') + wContent(it.ext[0]), '<w:ind w:left="360"/><w:spacing w:before="60" w:after="0"/>');
-          if (key) { wColor = 'B8332A'; x += wP(wRun('Answer: ') + (it.mc ? wRun(L[it.correct] + '   ') : '') + wContent(it.a), '<w:ind w:left="360"/><w:spacing w:before="40" w:after="120"/>'); if (it.ext) x += wP(wRun('Extension (sample): ') + wContent(it.ext[1]), '<w:ind w:left="360"/><w:spacing w:before="0" w:after="120"/>'); wColor = ''; }
+          if (key) { wColor = 'B8332A'; x += wP(wRun('Answer: ') + (it.mc ? wRun(L[it.correct] + '   ') : '') + wContent(it.a), '<w:ind w:left="360"/><w:spacing w:before="40" w:after="120"/>'); if (it.atbl) x += wTbl(it.atbl, inner); if (it.afig) x += wP(await pic(it.afig), '<w:ind w:left="360"/><w:spacing w:before="60" w:after="60"/>'); if (it.ext) x += wP(wRun('Extension (sample): ') + wContent(it.ext[1]), '<w:ind w:left="360"/><w:spacing w:before="0" w:after="120"/>'); wColor = ''; }
           return `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${x}</w:tc>`;
         };
         let rows = '';
